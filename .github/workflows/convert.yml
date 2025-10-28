@@ -1,0 +1,28 @@
+name: Convertir a WebP
+on:
+  workflow_dispatch:  # permite ejecutarlo manualmente
+  push:
+    paths:
+      - 'input/*.jpg'
+      - 'input/*.jpeg'
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Instalar cwebp
+        run: sudo apt-get update && sudo apt-get install -y webp
+      
+      - name: Ejecutar conversión
+        run: |
+          cd input
+          bash ../scripts/convertir.sh
+      
+      - name: Subir resultados
+        uses: actions/upload-artifact@v3
+        with:
+          name: imagenes-webp
+          path: input/webp_output/
+          retention-days: 30
