@@ -21,7 +21,7 @@ jobs:
           bash ../scripts/convertir.sh
       
       - name: Subir resultados
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: imagenes-webp
           path: input/webp_output/
