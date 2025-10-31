@@ -1,6 +1,6 @@
 name: Convertir a WebP
 on:
-  workflow_dispatch:  # permite ejecutarlo manualmente
+  workflow_dispatch:
   push:
     paths:
       - 'input/*.jpg'
@@ -11,15 +11,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
+      - name: Cache APT packages
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/apt/archives
+          key: ${{ runner.os }}-apt-${{ hashFiles('.github/workflows/convert.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-apt-
+
       - name: Instalar cwebp
-        run: sudo apt-get update && sudo apt-get install -y webp
-      
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y webp
+
       - name: Ejecutar conversión
         run: |
           cd input
           bash ../scripts/convertir.sh
-      
+
       - name: Subir resultados
         uses: actions/upload-artifact@v4
         with:
@@ -31,6 +41,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm -f input/*.jpg input/*.jpeg || true
-          git commit -m "Limpieza automática de input"
-          git push
+          if ls input/*.jpg 1> /dev/null 2>&1 || ls input/*.jpeg 1> /dev/null 2>&1; then
+            git rm -f input/*.jpg input/*.jpeg || true
+            git commit -m "Limpieza automática de input"
+            git push
+          else
+            echo "No hay imágenes para borrar"
+          fi
