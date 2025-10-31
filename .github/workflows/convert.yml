@@ -26,3 +26,7 @@ jobs:
           name: imagenes-webp
           path: input/webp_output/
           retention-days: 30
+
+      - name: Limpiar carpeta input
+        run: |
+          rm -f input/*.jpg input/*.jpeg || true
