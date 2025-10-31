@@ -36,15 +36,3 @@ jobs:
           name: imagenes-webp
           path: input/webp_output/
           retention-days: 30
-
-      - name: Borrar imágenes del repo
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ls input/*.jpg 1> /dev/null 2>&1 || ls input/*.jpeg 1> /dev/null 2>&1; then
-            git rm -f input/*.jpg input/*.jpeg || true
-            git commit -m "Limpieza automática de input"
-            git push
-          else
-            echo "No hay imágenes para borrar"
-          fi
