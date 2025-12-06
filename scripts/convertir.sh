@@ -25,6 +25,21 @@ echo "Usando búsqueda binaria para encontrar la mejor calidad <= ${SIZE_LIMIT_B
 # --- Procesamiento de Archivos (Secuencial con Búsqueda Binaria) ---
 # Usar salida de find por defecto (separada por nueva línea).
 # No es robusto si los nombres de archivo contienen caracteres de nueva línea.
+
+# --- Normalización de Orientación (Soluciona giros no deseados) ---
+echo "Normalizando orientación EXIF para todas las imágenes..."
+# El comando -auto-orient gira y luego elimina el flag de orientación EXIF.
+# Esto asegura que cwebp tome la imagen tal como está.
+find . -maxdepth 1 -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" | while IFS= read -r norm_img; do
+    if [ -n "$norm_img" ]; then
+        # Usamos 'mogrify' para modificar la imagen original en el lugar
+        # Quitamos '-quiet' si queremos ver el output
+        mogrify -auto-orient "$norm_img"
+    fi
+done
+echo "Normalización completada."
+# ----------------------------------------------------------------
+
 find . -maxdepth 1 -iname "*.jpg" -o -iname "*.jpeg" | while IFS= read -r img_path; do
 
     if [ -z "$img_path" ]; then
