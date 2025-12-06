@@ -1,10 +1,12 @@
 name: Convertir a WebP
+
+# Damos permiso al bot para escribir en el repositorio (necesario para borrar)
+permissions:
+  contents: write
+
 on:
+  # Solo se ejecutará cuando tú presiones el botón manualmente
   workflow_dispatch:
-  push:
-    paths:
-      - 'input/*.jpg'
-      - 'input/*.jpeg'
 
 jobs:
   convert:
@@ -30,9 +32,26 @@ jobs:
           cd input
           bash ../scripts/convertir.sh
 
+      # Subimos los resultados (los WebP) para que los puedas descargar
       - name: Subir resultados
         uses: actions/upload-artifact@v4
         with:
           name: imagenes-webp
           path: input/webp_output/
           retention-days: 30
+
+      # --- NUEVO PASO: BORRAR IMÁGENES ORIGINALES ---
+      - name: Borrar originales de input
+        run: |
+          # Configuramos un usuario "fantasma" para hacer el borrado
+          git config --global user.name "GitHub Action Bot"
+          git config --global user.email "actions@github.com"
+          
+          # Borramos las imágenes jpg/jpeg de la carpeta input
+          # El "|| true" es para que no de error si no encuentra alguna extensión
+          git rm input/*.jpg || true
+          git rm input/*.jpeg || true
+          
+          # Confirmamos los cambios (Commit y Push)
+          git commit -m "Limpieza automática: Borradas imágenes originales tras conversión"
+          git push
