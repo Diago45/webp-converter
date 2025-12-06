@@ -58,7 +58,7 @@ find . -maxdepth 1 -iname "*.jpg" -o -iname "*.jpeg" | while IFS= read -r img_pa
         echo "  Probando calidad: $mid"
 
         # Convertir con la calidad 'mid' a un archivo temporal
-        if cwebp -q "$mid" -m 6 -af -resize $RESIZE_DIMENSIONS "$img_path" -o "$temp_output_file" &> /dev/null; then
+        if cwebp -q "$mid" -m 6 -resize $RESIZE_DIMENSIONS "$img_path" -o "$temp_output_file" &> /dev/null; then
 
             if [ -f "$temp_output_file" ]; then
                 tamano=$(stat -c %s "$temp_output_file")
@@ -101,7 +101,7 @@ find . -maxdepth 1 -iname "*.jpg" -o -iname "*.jpeg" | while IFS= read -r img_pa
         echo "  Calidad óptima encontrada: $best_quality_found. Realizando conversión final."
         # Realizar la conversión final con la calidad determinada
         # Ya sabemos que esta calidad debe resultar en un tamaño <= SIZE_LIMIT_BYTES (a menos que algo cambie externamente)
-        if cwebp -q "$best_quality_found" -m 6 -af -resize $RESIZE_DIMENSIONS "$img_path" -o "$output_webp_file" &> /dev/null; then
+        if cwebp -q "$best_quality_found" -m 6 -resize $RESIZE_DIMENSIONS "$img_path" -o "$output_webp_file" &> /dev/null; then
              if [ -f "$output_webp_file" ]; then
                  tamano=$(stat -c %s "$output_webp_file")
                  echo "  ✔ Conversión final exitosa para \"$img_file\" (Calidad: $best_quality_found, Tamaño: $tamano bytes)."
