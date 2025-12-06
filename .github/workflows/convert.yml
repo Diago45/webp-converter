@@ -29,11 +29,12 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-apt-
 
-      - name: Instalar cwebp
+      - name: Instalar herramientas de imagen
         run: |
           sudo apt-get update
           sudo apt-get install -y webp
-
+          sudo apt-get install -y imagemagick 
+          
       - name: Ejecutar conversión
         run: |
           cd input
