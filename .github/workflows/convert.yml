@@ -7,13 +7,6 @@ permissions:
 on:
   # Disparador manual (para tener la opción de ejecutarlo si quieres)
   workflow_dispatch:
-  
-  # Disparador automático (se ejecuta SOLAMENTE después de un git push)
-  push:
-    paths:
-      - 'input/*.jpg'
-      - 'input/*.jpeg'
-      - 'input/*.png' # (Añade otros formatos si es necesario)
 
 jobs:
   convert:
