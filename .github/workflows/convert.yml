@@ -41,17 +41,16 @@ jobs:
           path: input/webp_output/
           retention-days: 30
 
-      # --- NUEVO PASO: BORRAR IMÁGENES ORIGINALES ---
+      # --- PASO CORREGIDO: BORRAR IMÁGENES ORIGINALES ---
       - name: Borrar originales de input
         run: |
           # Configuramos un usuario "fantasma" para hacer el borrado
           git config --global user.name "GitHub Action Bot"
           git config --global user.email "actions@github.com"
           
-          # Borramos las imágenes jpg/jpeg de la carpeta input
-          # El "|| true" es para que no de error si no encuentra alguna extensión
-          git rm input/*.jpg || true
-          git rm input/*.jpeg || true
+          # CORRECCIÓN: Se agrega '-f' para forzar el borrado de archivos modificados por mogrify
+          git rm -f input/*.jpg || true
+          git rm -f input/*.jpeg || true
           
           # Confirmamos los cambios (Commit y Push)
           git commit -m "Limpieza automática: Borradas imágenes originales tras conversión"
