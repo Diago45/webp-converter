@@ -25,8 +25,8 @@ jobs:
       - name: Instalar herramientas de imagen
         run: |
           sudo apt-get update
-          # Instalamos webp, imagemagick y las herramientas para heic en una sola línea
-          sudo apt-get install -y webp imagemagick libheif-examples 
+          # Añadimos libheif-examples y los decodificadores aom y de265
+          sudo apt-get install -y webp imagemagick libheif-examples libheif1 libde265-0 
           
       - name: Ejecutar conversión
         run: |
