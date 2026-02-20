@@ -51,6 +51,8 @@ jobs:
           # CORRECCIÓN: Se agrega '-f' para forzar el borrado de archivos modificados por mogrify
           git rm -f input/*.jpg || true
           git rm -f input/*.jpeg || true
+          git rm -f input/*.png || true
+          git rm -f input/*.heic || true
           
           # Confirmamos los cambios (Commit y Push)
           git commit -m "Limpieza automática: Borradas imágenes originales tras conversión"
