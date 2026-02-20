@@ -30,7 +30,7 @@ echo "Usando búsqueda binaria para encontrar la mejor calidad <= ${SIZE_LIMIT_B
 echo "Normalizando orientación EXIF para todas las imágenes..."
 # El comando -auto-orient gira y luego elimina el flag de orientación EXIF.
 # Esto asegura que cwebp tome la imagen tal como está.
-find . -maxdepth 1 -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" | while IFS= read -r norm_img; do
+find . -maxdepth 1 -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.heic" | while IFS= read -r norm_img; do
     if [ -n "$norm_img" ]; then
         # Usamos 'mogrify' para modificar la imagen original en el lugar
         # Quitamos '-quiet' si queremos ver el output
@@ -40,7 +40,7 @@ done
 echo "Normalización completada."
 # ----------------------------------------------------------------
 
-find . -maxdepth 1 -iname "*.jpg" -o -iname "*.jpeg" | while IFS= read -r img_path; do
+find . -maxdepth 1 -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.heic" | while IFS= read -r img_path; do
 
     if [ -z "$img_path" ]; then
         continue
