@@ -50,18 +50,24 @@ find . -maxdepth 1 -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname
 
     echo "Procesando \"$img_file\"..."
 
-    # --- Manejo específico para HEIC ---
+    # --- Manejo específico para HEIC (Corregido) ---
     input_for_cwebp="$img_path"
     temp_heic_img=""
 
-    if [[ "${img_path,,}" == *.heic ]]; then
-        echo "  Formato HEIC detectado. Creando PNG intermedio para cwebp..."
+    # Convertimos la extensión a minúsculas para comparar
+    extension="${img_path##*.}"
+    if [[ "${extension,,}" == "heic" ]]; then
+        echo "  Formato HEIC detectado. Creando PNG intermedio..."
         temp_heic_img="${img_path%.*}.tmp.png"
         
-        # Usamos heif-convert (que acabamos de instalar en el YML)
+        # IMPORTANTE: Las comillas en "$img_path" y "$temp_heic_img" son obligatorias
         if ! heif-convert "$img_path" "$temp_heic_img" &> /dev/null; then
-             echo "  Error: heif-convert falló al procesar el archivo HEIC. Saltando..."
-             continue
+             # Si falla heif-convert, intentamos con ImageMagick como plan B
+             echo "  heif-convert falló, intentando con ImageMagick..."
+             if ! convert "$img_path" "$temp_heic_img" &> /dev/null; then
+                 echo "  Error crítico: No se pudo decodificar el HEIC con ninguna herramienta."
+                 continue
+             fi
         fi
         input_for_cwebp="$temp_heic_img"
     fi
