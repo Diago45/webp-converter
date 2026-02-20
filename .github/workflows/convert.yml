@@ -25,8 +25,8 @@ jobs:
       - name: Instalar herramientas de imagen
         run: |
           sudo apt-get update
-          sudo apt-get install -y webp
-          sudo apt-get install -y imagemagick 
+          # Instalamos webp, imagemagick y las herramientas para heic en una sola línea
+          sudo apt-get install -y webp imagemagick libheif-examples 
           
       - name: Ejecutar conversión
         run: |
