@@ -50,6 +50,26 @@ find . -maxdepth 1 -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname
 
     echo "Procesando \"$img_file\"..."
 
+    # --- NUEVO: Manejo específico para HEIC ---
+    # Definimos la ruta de la imagen que realmente leerá cwebp
+    input_for_cwebp="$img_path"
+    temp_heic_img=""
+
+    # Si la extensión es heic (ignorando mayúsculas/minúsculas)
+    if [[ "${img_path,,}" == *.heic ]]; then
+        echo "  Formato HEIC detectado. Creando PNG intermedio para cwebp..."
+        temp_heic_img="${img_path%.*}.tmp.png"
+        
+        # Usamos ImageMagick para convertir de heic a png temporalmente
+        if ! convert "$img_path" "$temp_heic_img"; then
+             echo "  Error: ImageMagick (convert) falló al procesar el archivo HEIC. Saltando..."
+             continue
+        fi
+        # Le decimos a cwebp que use este nuevo archivo temporal
+        input_for_cwebp="$temp_heic_img"
+    fi
+    # ------------------------------------------
+
     # --- Búsqueda Binaria para encontrar la Calidad Óptima ---
     low=0
     high=$MAX_QUALITY_SEARCH
@@ -73,7 +93,7 @@ find . -maxdepth 1 -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname
         echo "  Probando calidad: $mid"
 
         # Convertir con la calidad 'mid' a un archivo temporal
-        if cwebp -q "$mid" -m 6 -resize $RESIZE_DIMENSIONS "$img_path" -o "$temp_output_file" &> /dev/null; then
+        if cwebp -q "$mid" -m 6 -resize $RESIZE_DIMENSIONS "$input_for_cwebp" -o "$temp_output_file" &> /dev/null; then
 
             if [ -f "$temp_output_file" ]; then
                 tamano=$(stat -c %s "$temp_output_file")
@@ -116,7 +136,7 @@ find . -maxdepth 1 -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname
         echo "  Calidad óptima encontrada: $best_quality_found. Realizando conversión final."
         # Realizar la conversión final con la calidad determinada
         # Ya sabemos que esta calidad debe resultar en un tamaño <= SIZE_LIMIT_BYTES (a menos que algo cambie externamente)
-        if cwebp -q "$best_quality_found" -m 6 -resize $RESIZE_DIMENSIONS "$img_path" -o "$output_webp_file" &> /dev/null; then
+        if cwebp -q "$best_quality_found" -m 6 -resize $RESIZE_DIMENSIONS "$input_for_cwebp" -o "$output_webp_file" &> /dev/null; then
              if [ -f "$output_webp_file" ]; then
                  tamano=$(stat -c %s "$output_webp_file")
                  echo "  ✔ Conversión final exitosa para \"$img_file\" (Calidad: $best_quality_found, Tamaño: $tamano bytes)."
@@ -139,6 +159,12 @@ find . -maxdepth 1 -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname
 
     # Limpiar el archivo temporal final por si acaso
     rm -f "$temp_output_file"
+
+    # --- NUEVO: Limpiar el PNG intermedio de los HEIC ---
+    if [[ -n "$temp_heic_img" && -f "$temp_heic_img" ]]; then
+        rm -f "$temp_heic_img"
+    fi
+    # ----------------------------------------------------
 
     echo "---" # Separador entre imágenes
 
