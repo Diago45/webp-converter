@@ -34,19 +34,15 @@ jobs:
           path: input/webp_output/
           retention-days: 30
 
-      - name: Borrar originales (SOLO EXITOSOS)
+      - name: Borrar originales exitosos
         run: |
           git config --global user.name "GitHub Action Bot"
           git config --global user.email "actions@github.com"
           
-          if [ -s success_list.txt ]; then
-            while IFS= read -r file; do
-              # Borramos solo si el script confirmó éxito
-              git rm -f "input/$file" || echo "No se pudo borrar $file"
-            done < success_list.txt
-            
-            git commit -m "Limpieza: Se eliminan solo originales convertidos"
+          if [ -s converted_success.txt ]; then
+            while IFS= read -r filename; do
+              git rm -f "input/$filename" || true
+            done < converted_success.txt
+            git commit -m "Limpieza: Solo imágenes convertidas"
             git push
-          else
-            echo "No hay archivos para borrar."
           fi
