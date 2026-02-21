@@ -9,7 +9,7 @@ SUCCESS_LIST="../converted_success.txt"
 mkdir -p "$OUTPUT_DIR"
 > "$SUCCESS_LIST"
 
-# Procesar archivos usando -print0 para nombres con espacios
+# Procesamos los archivos usando -print0 para que los espacios y acentos no rompan el bucle 
 find . -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.heic" \) -print0 | while IFS= read -r -d '' img_path; do
     
     img_file=$(basename "$img_path")
@@ -19,20 +19,19 @@ find . -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png
 
     echo "Procesando: \"$img_file\""
 
-    # --- Lógica específica para formatos ---
+    # --- Manejo de Formatos y Orientación ---
     if [[ "${img_file,,}" == *.heic ]]; then
         temp_img="${img_path%.*}.tmp.png"
-        # Convertimos HEIC a PNG primero sin tocar el original
+        # Convertimos HEIC a PNG intermedio 
         if heif-convert "$img_path" "$temp_img" &> /dev/null; then
             input_for_cwebp="$temp_img"
-            # Ahora sí orientamos el temporal
             mogrify -auto-orient "$input_for_cwebp"
         else
-            echo "  ❌ Error: No se pudo decodificar HEIC."
+            echo "  ❌ Error: No se pudo decodificar el HEIC. (Falta plugin de265)"
             continue
         fi
     else
-        # Para JPG/PNG, auto-orientamos una copia para no dañar el original por si falla cwebp
+        # Para JPG/PNG creamos un temporal orientado para no dañar el original si falla la búsqueda 
         temp_img="${img_path%.*}.oriented.tmp"
         cp "$img_path" "$temp_img"
         mogrify -auto-orient "$temp_img"
@@ -61,14 +60,16 @@ find . -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png
 
     # --- Guardado Final ---
     if [[ "$best_q" -ge 0 ]]; then
-        cwebp -q "$best_q" -m 6 -resize $RESIZE_DIMENSIONS "$input_for_cwebp" -o "$output_webp_file" &> /dev/null
-        echo "  ✔ ÉXITO: ${best_q}q - $(stat -c %s "$output_webp_file") bytes"
-        echo "$img_file" >> "$SUCCESS_LIST"
+        if cwebp -q "$best_q" -m 6 -resize $RESIZE_DIMENSIONS "$input_for_cwebp" -o "$output_webp_file" &> /dev/null; then
+            echo "  ✔ ÉXITO: ${best_q}q - $(stat -c %s "$output_webp_file") bytes"
+            echo "$img_file" >> "$SUCCESS_LIST"
+        fi
     else
-        echo "  ⚠ No se pudo ajustar al límite de 100KB."
+        echo "  ⚠ No se pudo comprimir a menos de 100KB."
     fi
 
-    # Limpieza de temporales
-    rm -f "$temp_work" "${img_path%.*}.oriented.tmp"
+    # Limpieza de archivos temporales
+    rm -f "$temp_work"
     [[ -f "$temp_img" ]] && rm -f "$temp_img"
+    echo "---"
 done
