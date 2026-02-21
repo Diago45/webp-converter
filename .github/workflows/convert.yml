@@ -15,12 +15,12 @@ jobs:
       - name: Instalar herramientas de imagen
         run: |
           sudo apt-get update
-          # Instalamos los decodificadores específicos de HEIF/HEVC
+          # Instalamos webp y los plugins específicos de decodificación HEIF para Ubuntu 24.04
           sudo apt-get install -y webp imagemagick libheif-examples libheif-plugin-libde265 libheif-plugin-aomdec
           
       - name: Ejecutar conversión
         run: |
-          # Creamos el archivo de éxitos fuera para que persista
+          # Creamos el archivo de registro de éxitos
           touch converted_success.txt
           cd input
           bash ../scripts/convertir.sh
