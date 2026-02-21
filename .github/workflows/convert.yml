@@ -32,8 +32,36 @@ jobs:
         with:
           name: imagenes-webp.zip
           path: input/webp_output/
-          retention-days: 30
+          retention-days: 7
 
+      - name: Subir a WordPress Media Library
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USER: ${{ secrets.WP_USERNAME }}
+          WP_PWD: ${{ secrets.WP_APP_PASSWORD }}
+        run: |
+          # Verificamos si hay archivos para subir
+          if [ -d "input/webp_output" ] && [ "$(ls -A input/webp_output)" ]; then
+            echo "Iniciando subida a WordPress..."
+            
+            for file in input/webp_output/*.webp; do
+              filename=$(basename "$file")
+              echo "Subiendo $filename..."
+              
+              # Llamada a la API REST de WordPress
+              curl -X POST "$WP_URL/wp-json/wp/v2/media" \
+                --user "$WP_USER:$WP_PWD" \
+                --header "Content-Disposition: attachment; filename=$filename" \
+                --header "Content-Type: image/webp" \
+                --data-binary @"$file" \
+                --location
+                
+              echo -e "\nFinalizado: $filename"
+            done
+          else
+            echo "No hay archivos WebP para subir."
+          fi
+      
       - name: Borrar originales exitosos
         run: |
           git config --global user.name "GitHub Action Bot"
