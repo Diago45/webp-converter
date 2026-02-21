@@ -1,11 +1,9 @@
 name: Convertir a WebP
 
-# Damos permiso al bot para escribir en el repositorio (necesario para borrar)
 permissions:
   contents: write
 
 on:
-  # Disparador manual (para tener la opción de ejecutarlo si quieres)
   workflow_dispatch:
 
 jobs:
@@ -14,26 +12,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Cache APT packages
-        uses: actions/cache@v4
-        with:
-          path: /var/cache/apt/archives
-          key: ${{ runner.os }}-apt-${{ hashFiles('.github/workflows/convert.yml') }}
-          restore-keys: |
-            ${{ runner.os }}-apt-
-
       - name: Instalar herramientas de imagen
         run: |
           sudo apt-get update
-          # Añadimos libheif-examples y los decodificadores aom y de265
-          sudo apt-get install -y webp imagemagick libheif-examples libheif1 libde265-0 
+          # Instalamos los decodificadores específicos de HEIF/HEVC
+          sudo apt-get install -y webp imagemagick libheif-examples libheif-plugin-libde265 libheif-plugin-aomdec
           
       - name: Ejecutar conversión
         run: |
+          # Creamos el archivo de éxitos fuera para que persista
+          touch converted_success.txt
           cd input
           bash ../scripts/convertir.sh
+          # Movemos el resultado a la raíz para el siguiente paso
+          mv ../converted_success.txt ../success_list.txt || true
 
-      # Subimos los resultados (los WebP) para que los puedas descargar
       - name: Subir resultados
         uses: actions/upload-artifact@v4
         with:
@@ -41,19 +34,19 @@ jobs:
           path: input/webp_output/
           retention-days: 30
 
-      # --- PASO CORREGIDO: BORRAR IMÁGENES ORIGINALES ---
-      - name: Borrar originales de input
+      - name: Borrar originales (SOLO EXITOSOS)
         run: |
-          # Configuramos un usuario "fantasma" para hacer el borrado
           git config --global user.name "GitHub Action Bot"
           git config --global user.email "actions@github.com"
           
-          # CORRECCIÓN: Se agrega '-f' para forzar el borrado de archivos modificados por mogrify
-          git rm -f input/*.jpg || true
-          git rm -f input/*.jpeg || true
-          git rm -f input/*.png || true
-          git rm -f input/*.heic || true
-          
-          # Confirmamos los cambios (Commit y Push)
-          git commit -m "Limpieza automática: Borradas imágenes originales tras conversión"
-          git push
+          if [ -s success_list.txt ]; then
+            while IFS= read -r file; do
+              # Borramos solo si el script confirmó éxito
+              git rm -f "input/$file" || echo "No se pudo borrar $file"
+            done < success_list.txt
+            
+            git commit -m "Limpieza: Se eliminan solo originales convertidos"
+            git push
+          else
+            echo "No hay archivos para borrar."
+          fi
