@@ -30,7 +30,7 @@ jobs:
       - name: Subir resultados
         uses: actions/upload-artifact@v4
         with:
-          name: imagenes-webp
+          name: imagenes-webp.zip
           path: input/webp_output/
           retention-days: 30
 
