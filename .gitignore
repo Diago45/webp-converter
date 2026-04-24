@@ -1,2 +1,12 @@
 # Ignorar resultados de conversión
 input/webp_output/
+
+# Archivos temporales de conversión
+*.tmp
+*.oriented.tmp
+work_*.webp
+converted_success.txt
+success_list.txt
+
+# Dependencias locales
+.opencode/node_modules/

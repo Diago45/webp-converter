@@ -1,0 +1,34 @@
+# Changelog
+
+Todos los cambios notables de este proyecto se documentarán en este archivo.
+
+## [1.1.0] - 2026-04-24
+
+### Added
+- Test de integración con validación de archivos WebP
+- Validación de conexión WordPress antes de subir
+- Logs detallados (INFO/DEBUG/ERROR/WARNING) en workflow
+- Conteo de uploads exitosos y fallidos en resumen
+- Verificación de directorio antes de upload artifact
+- Output `has_files` para control condicional de steps
+
+### Changed
+- Artifact naming con número de run (`imagenes-webp-${{ github.run_number }}`)
+- Step de WordPress tolerante a errores parciales (no falla workflow completo)
+- Reintento implícito vía validación previa de conexión
+
+## [1.0.0] - 2026-04-24
+
+### Added
+- README.md con documentación completa
+- Estructura de directorios: docs/, examples/, config/, tests/
+- Tests básicos en tests/run.sh
+- Documentación de algoritmo en docs/algorithm.md
+- Configuración en config/settings.md
+- Ejemplos en examples/usage.md
+
+### Changed
+- AGENTS.md ahora solo contiene instrucciones de uso
+
+### Security
+- Advertencia sobre token en opencode.json (pendiente mover a secretos)

@@ -15,67 +15,132 @@ jobs:
       - name: Instalar herramientas de imagen
         run: |
           sudo apt-get update
-          # Instalamos webp y los plugins específicos de decodificación HEIF para Ubuntu 24.04
           sudo apt-get install -y webp imagemagick libheif-examples libheif-plugin-libde265 libheif-plugin-aomdec
-          
+
       - name: Ejecutar conversión
         run: |
-          # Creamos el archivo de registro de éxitos
+          echo "[INFO] Iniciando conversión..."
           touch converted_success.txt
           cd input
           bash ../scripts/convertir.sh
-          # Movemos el resultado a la raíz para el siguiente paso
           mv ../converted_success.txt ../success_list.txt || true
 
+      - name: Test de integración
+        id: test
+        run: |
+          echo "=== Verificando resultados ==="
+
+          webp_count=$(ls input/webp_output/*.webp 2>/dev/null | wc -l)
+          echo "Archivos WebP generados: $webp_count"
+
+          if [ "$webp_count" -eq 0 ]; then
+            echo "ADVERTENCIA: No se generó ningún archivo WebP"
+            echo "::set-output name=has_files::false"
+            exit 0
+          fi
+
+          echo "::set-output name=has_files::true"
+
+          for f in input/webp_output/*.webp; do
+            size=$(stat -c %s "$f")
+            if [ "$size" -eq 0 ]; then
+              echo "ERROR: $f está vacío"
+              exit 1
+            fi
+            echo "  ✓ $(basename $f): $size bytes"
+          done
+
+          echo "=== Test de integración Passed ==="
+
       - name: Subir resultados
+        if: steps.test.outputs.has_files == 'true'
+        run: |
+          echo "[INFO] Verificando directorio antes de subir artifact..."
+          if [ -d "input/webp_output" ] && [ "$(ls -A input/webp_output)" ]; then
+            echo "[INFO] directorio contiene archivos"
+            ls -la input/webp_output/
+          else
+            echo "[ERROR] directorio vacío o no existe"
+            exit 1
+          fi
+        continue-on-error: false
+
+      - name: Upload Artifact
+        if: steps.test.outputs.has_files == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: imagenes-webp.zip
+          name: imagenes-webp-${{ github.run_number }}
           path: input/webp_output/
           retention-days: 7
 
       - name: Subir a WordPress Media Library
+        if: steps.test.outputs.has_files == 'true'
         env:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USER: ${{ secrets.WP_USERNAME }}
           WP_PWD: ${{ secrets.WP_APP_PASSWORD }}
         run: |
-          # Verificamos si hay archivos para subir
-          if [ -d "input/webp_output" ] && [ "$(ls -A input/webp_output)" ]; then
-            echo "Iniciando subida a WordPress..."
-            
-            for file in input/webp_output/*.webp; do
-              filename=$(basename "$file")
-              echo "Subiendo $filename..."
-              
-              # Llamada a la API REST de WordPress
-              curl -X POST "$WP_URL/wp-json/wp/v2/media" \
-                --user "$WP_USER:$WP_PWD" \
-                --header "Content-Disposition: attachment; filename=$filename" \
-                --header "Content-Type: image/webp" \
-                --data-binary @"$file" \
-                --location
-                
-              echo -e "\nFinalizado: $filename"
-            done
-          else
-            echo "No hay archivos WebP para subir."
+          echo "[INFO] Iniciando subida a WordPress..."
+          echo "[INFO] WP_URL: ${WP_URL}"
+
+          # Verificar conexión a WordPress
+          response=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 10 "$WP_URL/wp-json/" 2>&1)
+          echo "[DEBUG] Test conexión WordPress: HTTP $response"
+
+          if [ "$response" != "200" ]; then
+            echo "[ERROR] No se pudo conectar a WordPress (HTTP $response)"
+            exit 1
           fi
-      
+
+          upload_count=0
+          error_count=0
+
+          for file in input/webp_output/*.webp; do
+            filename=$(basename "$file")
+            echo "[INFO] Subiendo $filename..."
+
+            result=$(curl -s -w "\n%{http_code}" -X POST "$WP_URL/wp-json/wp/v2/media" \
+              --user "$WP_USER:$WP_PWD" \
+              --header "Content-Disposition: attachment; filename=$filename" \
+              --header "Content-Type: image/webp" \
+              --data-binary @"$file" \
+              --location 2>&1)
+
+            http_code=$(echo "$result" | tail -1)
+            response_body=$(echo "$result" | sed '$d')
+
+            if [ "$http_code" = "201" ]; then
+              echo "  ✓ $filename subido exitosamente (HTTP 201)"
+              upload_count=$((upload_count + 1))
+            else
+              echo "  ✗ Error subiendo $filename (HTTP $http_code)"
+              echo "  Respuesta: $response_body"
+              error_count=$((error_count + 1))
+            fi
+          done
+
+          echo "=== Resumen ==="
+          echo "Subidos: $upload_count"
+          echo "Errores: $error_count"
+
+          if [ "$error_count" -gt 0 ]; then
+            echo "[WARNING] Algunas imágenes no se subieron"
+            # No fallamos el workflow si hay errores parciales
+          fi
+
       - name: Borrar originales exitosos
         run: |
-          git config --global user.name "GitHub Action Bot"
-          git config --global user.email "actions@github.com"
-          
-          # Cambiamos converted_success.txt por success_list.txt que es el nombre real ahora
+          echo "[INFO] Verificando lista de éxitos..."
           if [ -s success_list.txt ]; then
+            echo "[INFO] Eliminando originales..."
             while IFS= read -r filename; do
-              # Usamos comillas para proteger los nombres con espacios
               git rm -f "input/$filename" || echo "No se pudo eliminar $filename"
             done < success_list.txt
-            
+
+            git config --global user.name "GitHub Action Bot"
+            git config --global user.email "actions@github.com"
             git commit -m "Limpieza: Solo imágenes convertidas con éxito"
             git push
           else
-            echo "La lista de éxitos está vacía. No hay nada que borrar."
+            echo "[INFO] Lista de éxitos vacía. No hay nada que borrar."
           fi
