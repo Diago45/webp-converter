@@ -2,6 +2,12 @@
 
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 
+## [1.2.0] - 2026-04-24
+
+### Fixed
+- Actualizar `::set-output` a `$GITHUB_OUTPUT` (sintaxis deprecated de GHA)
+- Mostrar errores de heif-convert y cwebp en logs en lugar de ocultarlos
+
 ## [1.1.0] - 2026-04-24
 
 ### Added

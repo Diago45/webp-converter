@@ -22,10 +22,9 @@ find . -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png
     # --- Manejo de Formatos y Orientación ---
     if [[ "${img_file,,}" == *.heic ]]; then
         temp_img="${img_path%.*}.tmp.png"
-        # Convertimos HEIC a PNG intermedio 
-        if heif-convert "$img_path" "$temp_img" &> /dev/null; then
+        if heif-convert "$img_path" "$temp_img" 2>&1; then
             input_for_cwebp="$temp_img"
-            mogrify -auto-orient "$input_for_cwebp"
+            mogrify -auto-orient "$input_for_cwebp" 2>&1
         else
             echo "  ❌ Error: No se pudo decodificar el HEIC. (Falta plugin de265)"
             continue
@@ -46,7 +45,7 @@ find . -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png
 
     while [[ "$low" -le "$high" ]]; do
         mid=$(( (low + high) / 2 ))
-        if cwebp -q "$mid" -m 6 -resize $RESIZE_DIMENSIONS "$input_for_cwebp" -o "$temp_work" &> /dev/null; then
+        if cwebp -q "$mid" -m 6 -resize $RESIZE_DIMENSIONS "$input_for_cwebp" -o "$temp_work" 2>/tmp/cwebp_err.log; then
             if [[ $(stat -c %s "$temp_work") -le "$SIZE_LIMIT_BYTES" ]]; then
                 best_q=$mid
                 low=$((mid + 1))
@@ -54,6 +53,8 @@ find . -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png
                 high=$((mid - 1))
             fi
         else
+            echo "  ⚠ Error en cwebp: $(cat /tmp/cwebp_err.log)"
+            rm -f /tmp/cwebp_err.log
             break
         fi
     done
