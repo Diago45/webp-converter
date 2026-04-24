@@ -41,7 +41,8 @@ find . -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png
     low=0
     high=$MAX_QUALITY_SEARCH
     best_q=-1
-    temp_work="work_$$.webp"
+    temp_work=$(mktemp "work_XXXXXX.webp")
+    trap "rm -f '$temp_work'" EXIT
 
     while [[ "$low" -le "$high" ]]; do
         mid=$(( (low + high) / 2 ))

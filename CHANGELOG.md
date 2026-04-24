@@ -2,6 +2,18 @@
 
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 
+## [1.3.0] - 2026-04-24
+
+### Fixed
+- Eliminar step redundante "Subir resultados"
+- Usar mktemp para archivos temporales (evita colisiones)
+- Agregar trap para limpiar temporales en caso de interrupción
+- Ofuscar WP_URL en logs (ya no se imprime en texto plano)
+- Agregar timeout configurable al workflow (default 30 min)
+
+### Changed
+- Workflow ahora acepta input `timeout_minutes` en workflow_dispatch
+
 ## [1.2.0] - 2026-04-24
 
 ### Fixed

@@ -5,9 +5,16 @@ permissions:
 
 on:
   workflow_dispatch:
+    inputs:
+      timeout_minutes:
+        description: 'Timeout del job (minutos)'
+        required: false
+        default: '30'
+        type: string
 
 jobs:
   convert:
+    timeout-minutes: ${{ inputs.timeout_minutes || 30 }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -52,19 +59,6 @@ jobs:
 
           echo "=== Test de integración Passed ==="
 
-      - name: Subir resultados
-        if: steps.test.outputs.has_files == 'true'
-        run: |
-          echo "[INFO] Verificando directorio antes de subir artifact..."
-          if [ -d "input/webp_output" ] && [ "$(ls -A input/webp_output)" ]; then
-            echo "[INFO] directorio contiene archivos"
-            ls -la input/webp_output/
-          else
-            echo "[ERROR] directorio vacío o no existe"
-            exit 1
-          fi
-        continue-on-error: false
-
       - name: Upload Artifact
         if: steps.test.outputs.has_files == 'true'
         uses: actions/upload-artifact@v4
@@ -81,7 +75,6 @@ jobs:
           WP_PWD: ${{ secrets.WP_APP_PASSWORD }}
         run: |
           echo "[INFO] Iniciando subida a WordPress..."
-          echo "[INFO] WP_URL: ${WP_URL}"
 
           # Verificar conexión a WordPress
           response=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 10 "$WP_URL/wp-json/" 2>&1)
