@@ -85,6 +85,8 @@ jobs:
             exit 1
           fi
 
+          MAX_RETRIES=3
+          RETRY_DELAY=5
           upload_count=0
           error_count=0
 
@@ -92,22 +94,37 @@ jobs:
             filename=$(basename "$file")
             echo "[INFO] Subiendo $filename..."
 
-            result=$(curl -s -w "\n%{http_code}" -X POST "$WP_URL/wp-json/wp/v2/media" \
-              --user "$WP_USER:$WP_PWD" \
-              --header "Content-Disposition: attachment; filename=$filename" \
-              --header "Content-Type: image/webp" \
-              --data-binary @"$file" \
-              --location 2>&1)
+            success=false
+            for attempt in $(seq 1 $MAX_RETRIES); do
+              result=$(curl -s -w "\n%{http_code}" -X POST "$WP_URL/wp-json/wp/v2/media" \
+                --user "$WP_USER:$WP_PWD" \
+                --header "Content-Disposition: attachment; filename=$filename" \
+                --header "Content-Type: image/webp" \
+                --data-binary @"$file" \
+                --max-time 60 \
+                --location 2>&1)
 
-            http_code=$(echo "$result" | tail -1)
-            response_body=$(echo "$result" | sed '$d')
+              http_code=$(echo "$result" | tail -1)
+              response_body=$(echo "$result" | sed '$d')
 
-            if [ "$http_code" = "201" ]; then
-              echo "  ✓ $filename subido exitosamente (HTTP 201)"
-              upload_count=$((upload_count + 1))
-            else
-              echo "  ✗ Error subiendo $filename (HTTP $http_code)"
-              echo "  Respuesta: $response_body"
+              if [ "$http_code" = "201" ]; then
+                echo "  ✓ $filename subido exitosamente (intento $attempt, HTTP 201)"
+                upload_count=$((upload_count + 1))
+                success=true
+                break
+              else
+                wait_time=$((RETRY_DELAY * attempt))
+                echo "  ✗ Intento $attempt/$MAX_RETRIES fallido para $filename (HTTP $http_code)"
+                echo "  Respuesta: $response_body"
+                if [ "$attempt" -lt "$MAX_RETRIES" ]; then
+                  echo "  Reintentando en ${wait_time}s..."
+                  sleep $wait_time
+                fi
+              fi
+            done
+
+            if [ "$success" = false ]; then
+              echo "  [ERROR] $filename no se pudo subir tras $MAX_RETRIES intentos"
               error_count=$((error_count + 1))
             fi
           done
@@ -117,7 +134,7 @@ jobs:
           echo "Errores: $error_count"
 
           if [ "$error_count" -gt 0 ]; then
-            echo "[WARNING] Algunas imágenes no se subieron"
+            echo "[WARNING] Algunas imágenes no se subieron tras $MAX_RETRIES intentos"
             # No fallamos el workflow si hay errores parciales
           fi
 
