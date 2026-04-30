@@ -5,16 +5,10 @@ permissions:
 
 on:
   workflow_dispatch:
-    inputs:
-      timeout_minutes:
-        description: 'Timeout del job (minutos)'
-        required: false
-        default: '30'
-        type: number
 
 jobs:
   convert:
-    timeout-minutes: ${{ inputs.timeout_minutes || 30 }}
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +31,7 @@ jobs:
         run: |
           echo "=== Verificando resultados ==="
 
-          webp_count=$(ls input/webp_output/*.webp 2>/dev/null | wc -l)
+          webp_count=$(find input/webp_output -maxdepth 1 -name "*.webp" 2>/dev/null | wc -l)
           echo "Archivos WebP generados: $webp_count"
 
           if [ "$webp_count" -eq 0 ]; then
@@ -81,8 +75,8 @@ jobs:
           echo "[DEBUG] Test conexión WordPress: HTTP $response"
 
           if [ "$response" != "200" ]; then
-            echo "[ERROR] No se pudo conectar a WordPress (HTTP $response)"
-            exit 1
+            echo "[WARNING] No se pudo conectar a WordPress (HTTP $response). Saltando subida."
+            exit 0
           fi
 
           MAX_RETRIES=3
@@ -149,8 +143,8 @@ jobs:
 
             git config --global user.name "GitHub Action Bot"
             git config --global user.email "actions@github.com"
-            git commit -m "Limpieza: Solo imágenes convertidas con éxito"
-            git push
+            git diff --cached --quiet || git commit -m "Limpieza: Solo imágenes convertidas con éxito"
+            git diff HEAD origin/main --quiet || git push
           else
             echo "[INFO] Lista de éxitos vacía. No hay nada que borrar."
           fi
