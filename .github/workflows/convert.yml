@@ -10,11 +10,11 @@ on:
         description: 'Timeout del job (minutos)'
         required: false
         default: '30'
-        type: string
+        type: number
 
 jobs:
   convert:
-    timeout-minutes: ${{ inputs.timeout_minutes }}
+    timeout-minutes: ${{ inputs.timeout_minutes || 30 }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
