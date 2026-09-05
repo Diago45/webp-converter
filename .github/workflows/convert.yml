@@ -71,7 +71,7 @@ jobs:
           echo "[INFO] Iniciando subida a WordPress..."
 
           # Verificar conexión a WordPress
-          response=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 10 "$WP_URL/wp-json/" 2>&1)
+          response=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 10 "$WP_URL/wp-json/" 2>&1) || response="000"
           echo "[DEBUG] Test conexión WordPress: HTTP $response"
 
           if [ "$response" != "200" ]; then
@@ -81,6 +81,7 @@ jobs:
 
           MAX_RETRIES=3
           RETRY_DELAY=5
+          SLEEP_BETWEEN_FILES=2
           upload_count=0
           error_count=0
 
@@ -96,7 +97,7 @@ jobs:
                 --header "Content-Type: image/webp" \
                 --data-binary @"$file" \
                 --max-time 60 \
-                --location 2>&1)
+                --location 2>&1) || result=$'\n000'
 
               http_code=$(echo "$result" | tail -1)
               response_body=$(echo "$result" | sed '$d')
@@ -105,6 +106,10 @@ jobs:
                 echo "  ✓ $filename subido exitosamente (intento $attempt, HTTP 201)"
                 upload_count=$((upload_count + 1))
                 success=true
+                break
+              elif [ "$http_code" = "401" ] || [ "$http_code" = "403" ]; then
+                echo "  [ERROR FATAL] Credenciales inválidas o sin permisos (HTTP $http_code). No se reintenta."
+                echo "  Respuesta: $response_body"
                 break
               else
                 wait_time=$((RETRY_DELAY * attempt))
@@ -121,6 +126,9 @@ jobs:
               echo "  [ERROR] $filename no se pudo subir tras $MAX_RETRIES intentos"
               error_count=$((error_count + 1))
             fi
+
+            # Pausa entre archivos para no saturar el servidor
+            sleep $SLEEP_BETWEEN_FILES
           done
 
           echo "=== Resumen ==="
@@ -131,7 +139,7 @@ jobs:
             echo "[WARNING] Algunas imágenes no se subieron tras $MAX_RETRIES intentos"
             # No fallamos el workflow si hay errores parciales
           fi
-
+          
       - name: Borrar originales exitosos
         run: |
           echo "[INFO] Verificando lista de éxitos..."
