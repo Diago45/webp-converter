@@ -10,7 +10,7 @@ mkdir -p "$OUTPUT_DIR"
 > "$SUCCESS_LIST"
 
 # Procesamos los archivos usando -print0 para que los espacios y acentos no rompan el bucle 
-find . -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.heic" \) -print0 | while IFS= read -r -d '' img_path; do
+find . -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.heic" -o -iname "*.webp" \) -print0 | while IFS= read -r -d '' img_path; do
     
     img_file=$(basename "$img_path")
     output_webp_file="${OUTPUT_DIR}/${img_file%.*}.webp"
