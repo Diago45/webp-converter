@@ -2,16 +2,17 @@
 
 OUTPUT_DIR="webp_output"
 SIZE_LIMIT_BYTES=100000
-RESIZE_DIMENSIONS="810 1080"
+RESIZE_DIMENSIONS="810x1080"
+MIN_QUALITY=50
 MAX_QUALITY_SEARCH=100
 SUCCESS_LIST="../converted_success.txt"
 
 mkdir -p "$OUTPUT_DIR"
 > "$SUCCESS_LIST"
 
-# Procesamos los archivos usando -print0 para que los espacios y acentos no rompan el bucle 
+# Procesamos los archivos usando -print0 para que los espacios y acentos no rompan el bucle
 find . -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.heic" -o -iname "*.webp" \) -print0 | while IFS= read -r -d '' img_path; do
-    
+
     img_file=$(basename "$img_path")
     output_webp_file="${OUTPUT_DIR}/${img_file%.*}.webp"
     input_for_cwebp="$img_path"
@@ -30,15 +31,20 @@ find . -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png
             continue
         fi
     else
-        # Para JPG/PNG creamos un temporal orientado para no dañar el original si falla la búsqueda 
-        temp_img="${img_path%.*}.oriented.tmp"
-        cp "$img_path" "$temp_img"
-        mogrify -auto-orient "$temp_img"
+        # Temporal con extensión conocida (.png) para que mogrify pueda escribirlo
+        temp_img="${img_path%.*}.oriented.png"
+        convert "$img_path" -auto-orient "$temp_img" 2>&1
         input_for_cwebp="$temp_img"
     fi
 
-    # --- Búsqueda Binaria de Calidad ---
-    low=0
+    # --- Ajuste sin deformar: encaja en 810x1080 y rellena con blanco ---
+    mogrify -resize "$RESIZE_DIMENSIONS" \
+        -background white -alpha remove -alpha off \
+        -gravity center -extent "$RESIZE_DIMENSIONS" \
+        "$input_for_cwebp" 2>&1
+
+    # --- Búsqueda Binaria de Calidad (mínimo $MIN_QUALITY) ---
+    low=$MIN_QUALITY
     high=$MAX_QUALITY_SEARCH
     best_q=-1
     temp_work=$(mktemp "work_XXXXXX.webp")
@@ -46,7 +52,7 @@ find . -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png
 
     while [[ "$low" -le "$high" ]]; do
         mid=$(( (low + high) / 2 ))
-        if cwebp -q "$mid" -m 6 -resize $RESIZE_DIMENSIONS "$input_for_cwebp" -o "$temp_work" 2>/tmp/cwebp_err.log; then
+        if cwebp -q "$mid" -m 6 "$input_for_cwebp" -o "$temp_work" 2>/tmp/cwebp_err.log; then
             if [[ $(stat -c %s "$temp_work") -le "$SIZE_LIMIT_BYTES" ]]; then
                 best_q=$mid
                 low=$((mid + 1))
@@ -62,12 +68,12 @@ find . -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png
 
     # --- Guardado Final ---
     if [[ "$best_q" -ge 0 ]]; then
-        if cwebp -q "$best_q" -m 6 -resize $RESIZE_DIMENSIONS "$input_for_cwebp" -o "$output_webp_file" &> /dev/null; then
+        if cwebp -q "$best_q" -m 6 "$input_for_cwebp" -o "$output_webp_file" &> /dev/null; then
             echo "  ✔ ÉXITO: ${best_q}q - $(stat -c %s "$output_webp_file") bytes"
             echo "$img_file" >> "$SUCCESS_LIST"
         fi
     else
-        echo "  ⚠ No se pudo comprimir a menos de 100KB."
+        echo "  ⚠ No se pudo comprimir a menos de 100KB con calidad mínima $MIN_QUALITY."
     fi
 
     # Limpieza de archivos temporales
